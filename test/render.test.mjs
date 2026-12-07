@@ -38,6 +38,20 @@ test('units：电脑上说的话放在最前面', () => {
   assert.match(us[0].el.content, /> 在电脑上问的/);
 });
 
+test('units：只有「…」的文字不展示，前后工具调用并成一组', () => {
+  const tool = (id) => ({ type: 'tools', tools: [{ id, name: 'Bash', input: { command: 'ls' }, status: 'ok' }] });
+  const turn = { blocks: [tool(1), { type: 'text', text: '…' }, tool(2), { type: 'text', text: ' ... ' }, tool(3), { type: 'text', text: '结论' }] };
+  const us = units(turn, false);
+  assert.equal(us.length, 2);
+  assert.match(us[0].el.header.title.content, /3 个工具调用/);
+  assert.equal(turn.blocks[0].tools.length, 1); // 不改原数据
+});
+
+test('fit：组件数超过上限也换下一张卡', () => {
+  const us = Array.from({ length: 100 }, (_, i) => (i % 2 ? { chars: 1, lines: 1 } : { chars: 120, lines: 2, nodes: 4 }));
+  assert.equal(fit(us, 0, 12000), 60);
+});
+
 test('fit：放不下就停，但至少放一个', () => {
   const us = [{ chars: 8000, lines: 10 }, { chars: 8000, lines: 10 }, { chars: 100, lines: 1 }];
   assert.equal(fit(us, 0, 12000), 1);
