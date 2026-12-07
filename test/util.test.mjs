@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parsePrompt, sameText, worktreeName } from '../lib/util.mjs';
+import { waitCard } from '../lib/cards.mjs';
 
 // 2026-11-06 probe1 终端里 AskUserQuestion 的真实画面
 const SCREEN = [
@@ -21,6 +22,31 @@ test('parsePrompt 没有选项时给出画面', () => {
   const p = parsePrompt(['⏺ 好的', 'Do you want to proceed?', '  y/n']);
   assert.equal(p.options.length, 0);
   assert.equal(p.question, 'Do you want to proceed?');
+});
+
+test('多行问题和选项说明完整显示在待回答卡片上', () => {
+  const p = parsePrompt([
+    '❯ 设置定时任务',
+    '────────────────────────────────',
+    '←  ☐ 王毅账号  ☐ 旧审批 watcher  ✔ Submit  →',
+    '│ 12-14 11:00 移除个人白名单时，你自己的账号',
+    '│ 27071（王毅）要不要保留？保留名单目前是：廖若雪 441/4581965、陆金谭',
+    '│ 12021/4598724、交大 sjtu-ren 3 个号、4723024。',
+    '❯ 1. 保留 27071（推荐）',
+    '     你是审批人和网关管理员，留着方便收口后自己验证和排障',
+    '  2. 也移除',
+    '     和其他人一样，之后你自己也走额度包',
+    '  3. Type something.',
+  ]);
+  assert.equal(p.question, '12-14 11:00 移除个人白名单时，你自己的账号\n27071（王毅）要不要保留？保留名单目前是：廖若雪 441/4581965、陆金谭\n12021/4598724、交大 sjtu-ren 3 个号、4723024。');
+  assert.equal(p.options[0].description, '你是审批人和网关管理员，留着方便收口后自己验证和排障');
+  assert.equal(p.options[1].description, '和其他人一样，之后你自己也走额度包');
+
+  const els = waitCard('oc_test', p).body.elements;
+  assert.equal(els[0].content, '**12-14 11:00 移除个人白名单时，你自己的账号**\n**27071（王毅）要不要保留？保留名单目前是：廖若雪 441/4581965、陆金谭**\n**12021/4598724、交大 sjtu-ren 3 个号、4723024。**');
+  const visibleText = els.filter((el) => el.tag === 'markdown').map((el) => el.content).join('\n');
+  assert.match(visibleText, /你是审批人和网关管理员，留着方便收口后自己验证和排障/);
+  assert.match(visibleText, /和其他人一样，之后你自己也走额度包/);
 });
 
 test('sameText：空白不同、排队拼接都算同一句', () => {
